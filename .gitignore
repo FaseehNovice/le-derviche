@@ -1,0 +1,17 @@
+# dependencies
+node_modules
+
+# Next.js build output
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
+
+# Vercel (project link and local tokens)
+.vercel
+.env*
+
+# logs and OS files
+*.log
+.DS_Store
+Thumbs.db
