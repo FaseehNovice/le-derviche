@@ -1,8 +1,9 @@
 /**
  * Menu storage (server only).
  *
- * - Production: Vercel Blob. Needs BLOB_READ_WRITE_TOKEN, which Vercel sets when a Blob
- *   store is connected to the project. The menu is one JSON file (menu/data-*.json);
+ * - Production: Vercel Blob. Vercel sets BLOB_STORE_ID (newer stores, signed in with the
+ *   deployment's OIDC token) or BLOB_READ_WRITE_TOKEN (older stores) when a Blob store is
+ *   connected to the project. The menu is one JSON file (menu/data-*.json);
  *   photos go to products/*.
  * - Development without a token: .data/menu.json and public/uploads/ on this computer.
  * - Nothing saved yet: the seed menu from src/data/menu.ts.
@@ -12,12 +13,12 @@ import { randomUUID } from "node:crypto";
 import { del, list, put } from "@vercel/blob";
 import { seedCategories, seedMenu, type MenuData } from "@/data/menu";
 
-const useBlob = () => !!process.env.BLOB_READ_WRITE_TOKEN;
+const useBlob = () => !!(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
 const canUseDisk = () => process.env.NODE_ENV !== "production";
 
 export class StoreNotConfiguredError extends Error {
   constructor() {
-    super("Le stockage n’est pas configuré : connectez un Blob store au projet Vercel (variable BLOB_READ_WRITE_TOKEN).");
+    super("Le stockage n’est pas configuré : connectez un Blob store au projet Vercel (Storage → Blob).");
   }
 }
 

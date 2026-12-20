@@ -28,7 +28,7 @@ Add, edit and delete dishes (photo, names, price, description, vegetarian, signa
 and categories (photo, names, order). Changes appear on the site within seconds.
 
 Setup on Vercel (once):
-1. Storage → Create → Blob, and connect it to the project. This sets `BLOB_READ_WRITE_TOKEN`.
+1. Storage → Create → Blob, and connect it to the project. This sets `BLOB_STORE_ID` (or `BLOB_READ_WRITE_TOKEN` on older stores).
 2. Settings → Environment Variables: add `ADMIN_PASSWORD` (Production). Changing it logs everyone out.
 3. Redeploy.
 
