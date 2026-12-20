@@ -290,7 +290,7 @@ button { cursor:pointer; }
 
 /* ---------- Dialogs ---------- */
 .dialog-backdrop { position:fixed; z-index:60; inset:0; display:grid; place-items:center; padding:1.25rem; overflow-y:auto; background:rgba(11,10,8,.88); }
-.dialog-backdrop--drawer { place-items:stretch end; padding:0; overflow:hidden; }
+.dialog-backdrop--drawer { grid-template-rows:minmax(0,1fr); place-items:stretch end; padding:0; overflow:hidden; }
 .dish-dialog { position:relative; width:100%; max-width:40rem; max-height:calc(100svh - 2.5rem); overflow-x:hidden; overflow-y:auto; outline:none; }
 .dish-dialog-media { position:relative; aspect-ratio:16/10; background:var(--ink-3); }
 .dish-dialog-body { padding:clamp(1.5rem,5vw,2.5rem); }
@@ -316,7 +316,7 @@ button { cursor:pointer; }
 /* ---------- Selection drawer ---------- */
 .selection-drawer { display:flex; flex-direction:column; width:min(100%, 28rem); height:100%; border-left:1px solid var(--line-dark); background:var(--ink-2); outline:none; }
 .selection-head { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; padding:1.5rem; border-bottom:1px solid var(--line-dark); }
-.selection-list { flex:1; overflow-y:auto; margin:0; padding:.5rem 1.5rem; list-style:none; }
+.selection-list { flex:1; min-height:0; overflow-y:auto; margin:0; padding:.5rem 1.5rem; list-style:none; }
 .selection-line { display:flex; align-items:center; justify-content:space-between; gap:.75rem; padding:.85rem 0; border-bottom:1px solid var(--line-dark-soft); }
 .selection-line-main { display:flex; align-items:center; gap:.85rem; min-width:0; padding:0; border:0; border-radius:var(--radius-s); background:transparent; color:inherit; text-align:left; }
 .selection-line-main > span:last-child { display:grid; min-width:0; }
