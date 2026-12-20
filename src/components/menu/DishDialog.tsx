@@ -4,13 +4,14 @@ import { useEffect } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Minus, Plus, X } from "lucide-react";
-import { categoryById, formatPrice, imageFor, type MenuItem } from "@/data/menu";
+import { categoryById, formatPrice, imageFor, type Category, type MenuItem } from "@/data/menu";
 import { backdrop, dialogPanel } from "@/lib/motion";
 import { useModal } from "@/lib/useModal";
 import { PhotoTag } from "@/components/PhotoTag";
 
 interface Props {
   item: MenuItem | null;
+  categories: Category[];
   list: MenuItem[];
   index: number;
   qty: number;
@@ -19,7 +20,7 @@ interface Props {
   onClose: () => void;
 }
 
-export function DishDialog({ item, list, index, qty, onQty, onNavigate, onClose }: Props) {
+export function DishDialog({ item, categories, list, index, qty, onQty, onNavigate, onClose }: Props) {
   const panelRef = useModal<HTMLElement>(!!item, onClose);
   const prev = list.length > 1 ? list[(index - 1 + list.length) % list.length] : null;
   const next = list.length > 1 ? list[(index + 1) % list.length] : null;
@@ -48,7 +49,7 @@ export function DishDialog({ item, list, index, qty, onQty, onNavigate, onClose 
             variants={dialogPanel}
             onClick={(e) => e.stopPropagation()}
           >
-            <DishBody item={item} qty={qty} onQty={onQty} onClose={onClose} />
+            <DishBody item={item} categories={categories} qty={qty} onQty={onQty} onClose={onClose} />
             {list.length > 1 && (
               <footer className="dish-dialog-nav">
                 <button type="button" className="dish-nav-btn" onClick={() => prev && onNavigate(prev.id)} aria-label={`Plat précédent : ${prev?.name}`}>
@@ -67,18 +68,18 @@ export function DishDialog({ item, list, index, qty, onQty, onNavigate, onClose 
   );
 }
 
-function DishBody({ item, qty, onQty, onClose }: { item: MenuItem; qty: number; onQty: (id: string, qty: number) => void; onClose: () => void }) {
-  const photo = imageFor(item);
-  const cat = categoryById(item.category);
+function DishBody({ item, categories, qty, onQty, onClose }: { item: MenuItem; categories: Category[]; qty: number; onQty: (id: string, qty: number) => void; onClose: () => void }) {
+  const photo = imageFor(item, categories);
+  const cat = categoryById(categories, item.category);
   return (
     <>
       <div className="dish-dialog-media image-wrap">
-        <Image key={photo.src} src={photo.src} alt={`${item.name} (photo d’illustration)`} fill sizes="(max-width:640px) 100vw, 40rem" style={{ objectFit: "cover" }} />
+        <Image key={photo.src} src={photo.src} alt={photo.kind === "restaurant" ? item.name : `${item.name} (photo d’illustration)`} fill sizes="(max-width:640px) 100vw, 40rem" style={{ objectFit: "cover" }} />
         <PhotoTag kind={photo.kind} />
         <button type="button" className="dialog-close" aria-label="Fermer" onClick={onClose}><X size={20} /></button>
       </div>
       <div className="dish-dialog-body">
-        <p className="eyebrow">{cat.labelFr}</p>
+        {cat && <p className="eyebrow">{cat.labelFr}</p>}
         <h2 id="dish-dialog-title" className="h2 dish-dialog-title">{item.name}</h2>
         {item.nameEn && item.nameEn !== item.name && <p className="body-muted dish-dialog-en">{item.nameEn}</p>}
         {item.description

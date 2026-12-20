@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import { MenuExplorer } from "@/components/menu/MenuExplorer";
+import { getMenuData } from "@/lib/store";
+
+// Rebuilt when the menu is edited in /admin; this is only a safety net.
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "La carte",
   description: "La carte du Derviche : entrées, poulet, agneau, poissons, plats végétariens, biryanis, naans et desserts.",
 };
 
-export default function MenuPage() {
+export default async function MenuPage() {
+  const data = await getMenuData();
   return (
     <div className="page-top">
       <header className="container page-header page-header--compact">
@@ -17,7 +22,7 @@ export default function MenuPage() {
           Les prix et descriptions sont affichés uniquement lorsqu’ils sont confirmés.
         </p>
       </header>
-      <MenuExplorer />
+      <MenuExplorer data={data} />
     </div>
   );
 }

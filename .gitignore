@@ -15,3 +15,7 @@ next-env.d.ts
 *.log
 .DS_Store
 Thumbs.db
+
+# admin portal: local test data (dev only)
+.data
+public/uploads

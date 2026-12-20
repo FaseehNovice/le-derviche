@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bike, Minus, Phone, Plus, Trash2, X } from "lucide-react";
-import { formatPrice, imageFor, menu } from "@/data/menu";
+import { formatPrice, imageFor, type MenuData } from "@/data/menu";
 import { restaurant } from "@/data/restaurant";
 import { backdrop, drawerPanel } from "@/lib/motion";
 import { useModal } from "@/lib/useModal";
@@ -11,6 +11,7 @@ import type { Selection } from "./MenuExplorer";
 
 interface Props {
   open: boolean;
+  data: MenuData;
   selection: Selection;
   onQty: (id: string, qty: number) => void;
   onClear: () => void;
@@ -18,9 +19,9 @@ interface Props {
   onClose: () => void;
 }
 
-export function SelectionDrawer({ open, selection, onQty, onClear, onOpenDish, onClose }: Props) {
+export function SelectionDrawer({ open, data, selection, onQty, onClear, onOpenDish, onClose }: Props) {
   const panelRef = useModal<HTMLElement>(open, onClose);
-  const lines = menu.filter((m) => selection[m.id]).map((item) => ({ item, qty: selection[item.id] }));
+  const lines = data.items.filter((m) => selection[m.id]).map((item) => ({ item, qty: selection[item.id] }));
   const count = lines.reduce((a, l) => a + l.qty, 0);
   const allPriced = lines.length > 0 && lines.every((l) => l.item.price !== null);
   const total = allPriced ? lines.reduce((a, l) => a + l.qty * (l.item.price ?? 0), 0) : null;
@@ -52,7 +53,7 @@ export function SelectionDrawer({ open, selection, onQty, onClear, onOpenDish, o
                 {lines.map(({ item, qty }) => (
                   <li key={item.id} className="selection-line">
                     <button type="button" className="selection-line-main" onClick={() => onOpenDish(item.id)}>
-                      <span className="dish-thumb dish-thumb--sm"><Image src={imageFor(item).src} alt="" width={56} height={56} sizes="56px" /></span>
+                      <span className="dish-thumb dish-thumb--sm"><Image src={imageFor(item, data.categories).src} alt="" width={56} height={56} sizes="56px" /></span>
                       <span>
                         <span className="dish-name dish-name--sm">{item.name}</span>
                         <span className="dish-price">{formatPrice(item.price)}</span>

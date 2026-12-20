@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
-import { Loader } from "@/components/Loader";
 import { restaurant, siteUrl } from "@/data/restaurant";
 
 const description = "Cuisine indienne et pakistanaise authentique à Bischwiller : currys, biryanis, naans et spécialités tandoori.";
@@ -44,11 +41,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="fr">
       <body>
-        <a href="#main" className="skip-link">Aller au contenu</a>
-        <Loader />
-        <Header />
-        <main id="main">{children}</main>
-        <Footer />
+        {children}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </body>
     </html>

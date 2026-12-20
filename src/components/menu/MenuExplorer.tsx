@@ -4,18 +4,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Check, Plus, Search, ShoppingBag, X } from "lucide-react";
-import { categories, categoryById, formatPrice, imageFor, menu, searchMenu, type CategoryId, type MenuItem } from "@/data/menu";
+import { categoryById, formatPrice, imageFor, searchMenu, type Category, type MenuData, type MenuItem } from "@/data/menu";
 import { fadeIn, spring } from "@/lib/motion";
 import { DishDialog } from "./DishDialog";
 import { SelectionDrawer } from "./SelectionDrawer";
 
-type Filter = "all" | CategoryId;
+type Filter = "all" | string;
 export type Selection = Record<string, number>;
 
 const STORAGE_KEY = "lederviche:selection";
-const byId = new Map(menu.map((m) => [m.id, m]));
 
-export function MenuExplorer() {
+export function MenuExplorer({ data }: { data: MenuData }) {
+  const { categories } = data;
+  const byId = useMemo(() => new Map(data.items.map((m) => [m.id, m])), [data.items]);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -27,16 +28,16 @@ export function MenuExplorer() {
   const chipsRef = useRef<HTMLDivElement>(null);
 
   /* ---------- derived data ---------- */
-  const results = useMemo(() => searchMenu(query, filter === "all" ? undefined : filter), [query, filter]);
+  const results = useMemo(() => searchMenu(data, query, filter === "all" ? undefined : filter), [data, query, filter]);
   const countsForQuery = useMemo(() => {
-    const counts = new Map<CategoryId, number>();
-    for (const item of searchMenu(query)) counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
+    const counts = new Map<string, number>();
+    for (const item of searchMenu(data, query)) counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
     return counts;
-  }, [query]);
+  }, [data, query]);
   const totalForQuery = useMemo(() => [...countsForQuery.values()].reduce((a, b) => a + b, 0), [countsForQuery]);
   const groups = useMemo(
     () => categories.map((cat) => ({ cat, items: results.filter((i) => i.category === cat.id) })).filter((g) => g.items.length),
-    [results],
+    [categories, results],
   );
   const ordered = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const selectionCount = Object.values(selection).reduce((a, b) => a + b, 0);
@@ -174,7 +175,7 @@ export function MenuExplorer() {
           <div className="menu-filters" role="group" aria-label="Catégories du menu" ref={chipsRef}>
             {filterButton("all", "Tout", totalForQuery)}
             {categories
-              .filter((cat) => !query.trim() || filter === cat.id || countsForQuery.has(cat.id))
+              .filter((cat) => filter === cat.id || countsForQuery.has(cat.id))
               .map((cat) => filterButton(cat.id, cat.labelFr, countsForQuery.get(cat.id) ?? 0))}
           </div>
         </div>
@@ -191,7 +192,7 @@ export function MenuExplorer() {
                   </header>
                   <ul className="menu-list" role="list">
                     {items.map((item) => (
-                      <DishRow key={item.id} item={item} qty={selection[item.id] ?? 0} onOpen={openDish} onQty={setQty} />
+                      <DishRow key={item.id} item={item} categories={categories} qty={selection[item.id] ?? 0} onOpen={openDish} onQty={setQty} />
                     ))}
                   </ul>
                 </section>
@@ -231,6 +232,7 @@ export function MenuExplorer() {
 
       <DishDialog
         item={openItem}
+        categories={categories}
         list={list}
         index={index}
         qty={openItem ? selection[openItem.id] ?? 0 : 0}
@@ -240,6 +242,7 @@ export function MenuExplorer() {
       />
       <SelectionDrawer
         open={drawerOpen}
+        data={data}
         selection={selection}
         onQty={setQty}
         onClear={() => setSelection({})}
@@ -250,9 +253,9 @@ export function MenuExplorer() {
   );
 }
 
-function DishRow({ item, qty, onOpen, onQty }: { item: MenuItem; qty: number; onOpen: (id: string) => void; onQty: (id: string, qty: number) => void }) {
-  const photo = imageFor(item);
-  const cat = categoryById(item.category);
+function DishRow({ item, categories, qty, onOpen, onQty }: { item: MenuItem; categories: Category[]; qty: number; onOpen: (id: string) => void; onQty: (id: string, qty: number) => void }) {
+  const photo = imageFor(item, categories);
+  const cat = categoryById(categories, item.category);
   return (
     <li id={`dish-${item.id}`} className="dish-row">
       <button type="button" className="dish-row-main" onClick={() => onOpen(item.id)} aria-haspopup="dialog">
@@ -265,7 +268,7 @@ function DishRow({ item, qty, onOpen, onQty }: { item: MenuItem; qty: number; on
           <span className="dish-meta">
             <span className="dish-price">{formatPrice(item.price)}</span>
             {item.vegetarian && <span className="dish-badge">Végétarien</span>}
-            <span className="sr-only">, {cat.labelFr}</span>
+            {cat && <span className="sr-only">, {cat.labelFr}</span>}
           </span>
         </span>
       </button>

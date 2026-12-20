@@ -2,21 +2,20 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowDown, ArrowRight } from "lucide-react";
 import { restaurant } from "@/data/restaurant";
-import { imageFor, menu } from "@/data/menu";
+import { categoryById, imageFor } from "@/data/menu";
+import { getMenuData } from "@/lib/store";
 import { PhotoTag } from "@/components/PhotoTag";
 
-const signatureIds = [
-  { id: "chicken-butter-chicken", subtitle: "Poulet au beurre" },
-  { id: "chicken-chicken-tikka-masala", subtitle: "Poulet tikka masala" },
-  { id: "biryani-rice-chicken-biryani", subtitle: "Biryani au poulet" },
-  { id: "chicken-poulet-tandoori", subtitle: "Grillé au four tandoor" },
-];
-const signature = signatureIds.map(({ id, subtitle }) => {
-  const item = menu.find((m) => m.id === id)!;
-  return { ...item, subtitle, photo: imageFor(item) };
-});
+// Rebuilt when the menu is edited in /admin; this is only a safety net.
+export const revalidate = 3600;
 
-export default function HomePage() {
+export default async function HomePage() {
+  const data = await getMenuData();
+  const signature = data.items.filter((m) => m.featured).slice(0, 8).map((item) => ({
+    ...item,
+    subtitle: categoryById(data.categories, item.category)?.labelFr ?? "",
+    photo: imageFor(item, data.categories),
+  }));
   return (
     <>
       <section className="home-hero">
@@ -56,19 +55,19 @@ export default function HomePage() {
             <div><p className="eyebrow">Sélections emblématiques</p><h2 className="h2" style={{ marginTop: "1rem" }}>Nos plats signatures</h2></div>
             <Link className="button button-muted" href="/menu">Voir la carte <ArrowRight size={16} /></Link>
           </div>
-          <div className="signature-grid">
+          {signature.length > 0 && <div className="signature-grid">
             {signature.map((dish) => (
               <Link className="signature-link" key={dish.id} href={`/menu#${dish.id}`}>
                 <article className="card signature-card">
                   <div className="image-wrap signature-card-image">
-                    <Image src={dish.photo.src} alt={`${dish.name} (photo d’illustration)`} fill sizes="(max-width:900px) 50vw, 25vw" style={{ objectFit: "cover" }} />
+                    <Image src={dish.photo.src} alt={dish.photo.kind === "restaurant" ? dish.name : `${dish.name} (photo d’illustration)`} fill sizes="(max-width:900px) 50vw, 25vw" style={{ objectFit: "cover" }} />
                     <PhotoTag kind={dish.photo.kind} />
                   </div>
                   <div className="signature-card-copy"><p className="eyebrow">{dish.subtitle}</p><h3 className="h3">{dish.name}</h3></div>
                 </article>
               </Link>
             ))}
-          </div>
+          </div>}
         </div>
       </section>
 
