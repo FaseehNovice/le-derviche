@@ -4,13 +4,14 @@
  * - Production: Vercel Blob. Vercel sets BLOB_STORE_ID (newer stores, signed in with the
  *   deployment's OIDC token) or BLOB_READ_WRITE_TOKEN (older stores) when a Blob store is
  *   connected to the project. The menu is one JSON file (menu/data-*.json);
- *   photos go to products/*.
+ *   photos go to products/*. Works with private stores (photos are then served by
+ *   src/app/media/[...path]/route.ts) and public ones; the mode is detected on first use.
  * - Development without a token: .data/menu.json and public/uploads/ on this computer.
  * - Nothing saved yet: the seed menu from src/data/menu.ts.
  */
 import { cache } from "react";
 import { randomUUID } from "node:crypto";
-import { del, list, put } from "@vercel/blob";
+import { del, get, list, put, type PutBlobResult } from "@vercel/blob";
 import { seedCategories, seedMenu, type MenuData } from "@/data/menu";
 
 const useBlob = () => !!(process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN);
@@ -23,6 +24,43 @@ export class StoreNotConfiguredError extends Error {
 }
 
 export const storageMode = (): "blob" | "local" | "none" => (useBlob() ? "blob" : canUseDisk() ? "local" : "none");
+
+/* ---------------- blob access mode ---------------- */
+type Access = "public" | "private";
+// Vercel creates new stores as private by default. Override with BLOB_ACCESS=public if needed;
+// a wrong guess is corrected automatically on the first upload.
+let access: Access = process.env.BLOB_ACCESS === "public" ? "public" : "private";
+
+async function putBlob(pathname: string, body: Blob | string, contentType: string, addRandomSuffix: boolean): Promise<PutBlobResult> {
+  try {
+    return await put(pathname, body, { access, contentType, addRandomSuffix });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : "";
+    const other: Access = access === "public" ? "private" : "public";
+    if (!new RegExp(`${access} access on a ${other} store`, "i").test(msg)) throw e;
+    access = other;
+    return put(pathname, body, { access, contentType, addRandomSuffix });
+  }
+}
+
+async function readBlobText(pathname: string): Promise<string> {
+  let res = await get(pathname, { access, useCache: false }).catch(() => null);
+  if (!res) {
+    access = access === "public" ? "private" : "public";
+    res = await get(pathname, { access, useCache: false });
+  }
+  if (!res || res.statusCode !== 200) throw new Error("Lecture du menu impossible.");
+  return new Response(res.stream).text();
+}
+
+/** Streams a stored photo (used by /media/... for private stores). */
+export async function readBlobImage(pathname: string) {
+  const res = await get(pathname, { access: "private" }).catch(() => get(pathname, { access: "public" })).catch(() => null);
+  return res && res.statusCode === 200 ? res : null;
+}
+
+/** Public address of an uploaded photo: the blob URL (public store) or our /media route (private store). */
+const imageAddress = (blob: PutBlobResult) => (access === "public" ? blob.url : `/media/${blob.pathname}`);
 
 const seed = (): MenuData => structuredClone({ categories: seedCategories, items: seedMenu });
 
@@ -39,10 +77,7 @@ async function readMenu(): Promise<MenuData> {
     const { blobs } = await list({ prefix: "menu/data-" });
     if (!blobs.length) return seed();
     const latest = blobs.sort((a, b) => +new Date(b.uploadedAt) - +new Date(a.uploadedAt))[0];
-    // Each save has a new URL, so the CDN copy is never stale.
-    const res = await fetch(latest.url, { cache: "no-store" });
-    if (!res.ok) throw new Error(`Lecture du menu impossible (${res.status})`);
-    return (await res.json()) as MenuData;
+    return JSON.parse(await readBlobText(latest.pathname)) as MenuData;
   }
   if (canUseDisk()) {
     const fs = await import("node:fs/promises");
@@ -59,7 +94,7 @@ export const getMenuData = cache(readMenu);
 export async function saveMenuData(data: MenuData): Promise<void> {
   const json = JSON.stringify(data, null, 2);
   if (useBlob()) {
-    const saved = await put(`menu/data-${Date.now()}.json`, json, { access: "public", contentType: "application/json", addRandomSuffix: true });
+    const saved = await putBlob(`menu/data-${Date.now()}.json`, json, "application/json", true);
     // Keep the 5 most recent versions as a safety net, delete older ones.
     const { blobs } = await list({ prefix: "menu/data-" });
     const old = blobs
@@ -90,8 +125,7 @@ export async function uploadImage(file: File): Promise<string> {
   if (file.size > MAX_IMAGE_BYTES) throw new Error("Image trop lourde (4 Mo maximum).");
   const name = `${randomUUID()}.${ext}`;
   if (useBlob()) {
-    const { url } = await put(`products/${name}`, file, { access: "public", contentType: file.type, addRandomSuffix: false });
-    return url;
+    return imageAddress(await putBlob(`products/${name}`, file, file.type, false));
   }
   if (canUseDisk()) {
     const fs = await import("node:fs/promises");
@@ -108,6 +142,7 @@ export async function deleteImage(url: string | null | undefined): Promise<void>
   if (!url) return;
   try {
     if (url.includes(".blob.vercel-storage.com/") && useBlob()) { await del(url); return; }
+    if (url.startsWith("/media/products/") && useBlob()) { await del(url.slice("/media/".length)); return; }
     if (url.startsWith("/uploads/") && canUseDisk()) {
       const fs = await import("node:fs/promises");
       const { path, uploadDir } = await localPaths();

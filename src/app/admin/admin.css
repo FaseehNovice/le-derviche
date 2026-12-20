@@ -35,6 +35,8 @@ textarea.filter-input { resize:vertical; min-height:5rem; }
 .admin-alert { margin:0 0 1.25rem; padding:.85rem 1rem; border:1px solid var(--border-gold); border-radius:var(--radius-s); background:var(--ink-2); color:var(--text-muted); font-size:.88rem; }
 .admin-alert--error { border-color:rgba(230,120,110,.45); background:rgba(179,38,30,.12); color:#f2b8b2; }
 .admin-form .admin-alert { margin:0; }
+.admin-form-actions { flex-wrap:wrap; }
+.admin-form-error { flex:1 1 100%; }
 
 /* ---------- List ---------- */
 .admin-list { display:grid; margin:0; padding:0; list-style:none; }

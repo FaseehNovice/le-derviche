@@ -183,9 +183,8 @@ function ProductForm({ data, item, defaultCategory, onSaved, onCancel }: {
         <span>C’est une vraie photo du restaurant<small>Sinon, la mention « Photo d’illustration » est affichée.</small></span>
       </label>
 
-      {state && !state.ok && <p className="admin-alert admin-alert--error" role="alert">{state.message}</p>}
-
       <div className="admin-form-actions">
+        {state && !state.ok && <p className="admin-alert admin-alert--error admin-form-error" role="alert">{state.message}</p>}
         <button type="button" className="button button-muted" onClick={onCancel}>Annuler</button>
         <button type="submit" className="button" disabled={pending || imageBusy}>{pending ? "Enregistrement…" : item ? "Enregistrer" : "Ajouter le plat"}</button>
       </div>

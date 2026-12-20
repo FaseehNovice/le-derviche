@@ -107,7 +107,7 @@ export async function saveProduct(_prev: ActionResult, form: FormData): Promise<
     data.items = existing ? data.items.map((m) => (m.id === item.id ? item : m)) : [...data.items, item];
     await saveMenuData(data);
     publish();
-    return { ok: true, message: existing ? "Plat mis à jour." : "Plat ajouté.", id: item.id };
+    return { ok: true, message: existing ? "Plat enregistré avec succès." : "Plat ajouté avec succès.", id: item.id };
   } catch (e) { return fail(e); }
 }
 
@@ -155,7 +155,7 @@ export async function saveCategory(_prev: ActionResult, form: FormData): Promise
     data.categories = existing ? data.categories.map((c) => (c.id === cat.id ? cat : c)) : [...data.categories, cat];
     await saveMenuData(data);
     publish();
-    return { ok: true, message: existing ? "Catégorie mise à jour." : "Catégorie ajoutée.", id: cat.id };
+    return { ok: true, message: existing ? "Catégorie enregistrée avec succès." : "Catégorie ajoutée avec succès.", id: cat.id };
   } catch (e) { return fail(e); }
 }
 

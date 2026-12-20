@@ -103,8 +103,8 @@ function CategoryForm({ cat, itemCount, onSaved, onCancel }: { cat: Category | n
       {cat && itemCount > 0 && (
         <p className="body-muted admin-hint">{itemCount} plat{itemCount > 1 ? "s" : ""} dans cette catégorie · <Link href="/admin" className="admin-link-muted">voir les plats</Link></p>
       )}
-      {state && !state.ok && <p className="admin-alert admin-alert--error" role="alert">{state.message}</p>}
       <div className="admin-form-actions">
+        {state && !state.ok && <p className="admin-alert admin-alert--error admin-form-error" role="alert">{state.message}</p>}
         <button type="button" className="button button-muted" onClick={onCancel}>Annuler</button>
         <button type="submit" className="button" disabled={pending || imageBusy}>{pending ? "Enregistrement…" : cat ? "Enregistrer" : "Ajouter la catégorie"}</button>
       </div>

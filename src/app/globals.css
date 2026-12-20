@@ -379,3 +379,9 @@ button { cursor:pointer; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   .dish-row-main:hover .dish-thumb img, .image-wrap:hover img { transform:none; }
 }
+
+/* ---------- Error screen ---------- */
+.error-screen { display:grid; justify-items:center; gap:1rem; max-width:36rem; margin:0 auto; padding:11rem var(--container-pad) var(--space-section); text-align:center; }
+.error-screen h1, .error-screen p { margin:0; }
+.error-screen--full { min-height:100vh; align-content:center; padding-top:2rem; }
+.error-screen-code { font-size:.75rem; }
